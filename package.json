@@ -1,6 +1,6 @@
 {
   "name": "@github/auto-complete-element",
-  "version": "3.2.2",
+  "version": "3.8.0",
   "description": "Auto-complete input values from server results",
   "repository": "github/auto-complete-element",
   "type": "module",
@@ -22,7 +22,9 @@
     "pretest": "npm run build && npx playwright install",
     "test": "web-test-runner",
     "postpublish": "npm publish --ignore-scripts --@github:registry='https://npm.pkg.github.com'",
-    "manifest": "custom-elements-manifest analyze"
+    "manifest": "custom-elements-manifest analyze",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "prettier": "@github/prettier-config",
   "keywords": [
@@ -37,6 +39,7 @@
     "@github/combobox-nav": "^3.0.0"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.30.0",
     "@custom-elements-manifest/analyzer": "^0.9.0",
     "@github/prettier-config": "^0.0.6",
     "@open-wc/testing": "^3.1.8",
