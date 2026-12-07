@@ -29,6 +29,53 @@ describe('auto-complete element', function () {
     })
   })
 
+  describe('explicit option values', function () {
+    afterEach(function () {
+      document.body.innerHTML = ''
+    })
+
+    for (const optionValue of ['', null, 'chosen', '0']) {
+      for (const method of ['click', 'Enter', 'Tab']) {
+        it(`commits ${JSON.stringify(optionValue)} using ${method}`, function () {
+          document.body.innerHTML = `
+            <auto-complete for="value-options">
+              <input type="text">
+              <ul id="value-options">
+                <li role="option"><span>Display label</span></li>
+              </ul>
+            </auto-complete>
+          `
+          const container = document.querySelector('auto-complete')
+          const input = container.querySelector('input')
+          const option = container.querySelector('[role="option"]')
+          if (optionValue !== null) option.setAttribute('data-autocomplete-value', optionValue)
+          container.value = 'previous'
+          input.focus()
+          container.open = true
+          const changes = []
+          container.addEventListener('auto-complete-change', event => {
+            changes.push({value: container.value, input: event.relatedTarget})
+          })
+
+          if (method === 'click') {
+            option.querySelector('span').click()
+          } else {
+            assert.isFalse(keydown(input, 'ArrowDown'))
+            assert.isFalse(keydown(input, method))
+          }
+
+          const expected = optionValue === null ? 'Display label' : optionValue
+          assert.equal(container.value, expected)
+          assert.equal(container.getAttribute('value'), expected)
+          assert.equal(input.value, expected)
+          assert.deepEqual(changes, [{value: expected, input}])
+          assert.isFalse(container.open)
+          assert.isTrue(container.querySelector('ul').hidden)
+        })
+      }
+    }
+  })
+
   describe('element creation', function () {
     it('creates from document.createElement', function () {
       const el = document.createElement('auto-complete')
