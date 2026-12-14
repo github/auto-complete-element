@@ -69,6 +69,9 @@ item whose display text needs to be different:
 <li role="option" data-autocomplete-value="bb8">BB-8 (astromech)</li>
 ```
 
+An explicit empty value (`data-autocomplete-value=""`) clears the selection. The
+display text is used only when the attribute is absent.
+
 Use `data-no-result-found="true"` to show a no results message inside the autocomplete popover. Be sure to add `role="presentation"` 
 to this element so that screen readers do not mistake this as an auto-complete option. The auto-complete-element has built in functionality that
 handles aria-live announcing number of search results so this should be purely decorative. 
