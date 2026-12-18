@@ -170,11 +170,18 @@ export default class Autocomplete {
   }
 
   #debouncedInput = debounce((searchId: number) => {
+    if (!this.container.isConnected || this.container.inputElement !== this.input) return
+
+    // An edit still clears the previous value on blur, but must not clear a later selection.
+    if (searchId === this.#searchId || this.input.value !== this.container.value) {
+      this.container.removeAttribute('value')
+    }
+    if (searchId !== this.#searchId) return
+
     if (this.feedback && this.feedback.textContent) {
       this.feedback.textContent = ''
     }
-    this.container.removeAttribute('value')
-    if (searchId === this.#searchId) this.fetchResults()
+    this.fetchResults()
   }, 300)
 
   identifyOptions(): void {
