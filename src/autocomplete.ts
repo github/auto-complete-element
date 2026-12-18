@@ -240,12 +240,13 @@ export default class Autocomplete {
   open(): void {
     const isHidden = this.results.popover ? !this.results.matches(':popover-open') : this.results.hidden
     if (isHidden) {
-      this.combobox.start()
       if (this.results.popover) {
         this.results.showPopover()
       } else {
         this.results.hidden = false
       }
+      // The combobox only considers visible options when choosing the default.
+      this.combobox.start()
     }
     this.container.open = true
     this.interactingWithList = false
