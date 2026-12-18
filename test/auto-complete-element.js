@@ -247,6 +247,60 @@ describe('auto-complete element', function () {
       assert.isFalse(container.open)
     })
 
+    it('stays closed when a request finishes after blur', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const popup = container.querySelector('#popup')
+      const nextInput = document.createElement('input')
+      document.body.append(nextInput)
+
+      input.value = 'hub'
+      input.focus()
+      nextInput.focus()
+      await once(container, 'loadend')
+
+      assert.isFalse(container.open)
+      assert.equal(input.getAttribute('aria-expanded'), 'false')
+      assert.isEmpty(popup.children)
+    })
+
+    it('does not start a pending search after blur', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const nextInput = document.createElement('input')
+      document.body.append(nextInput)
+      let requests = 0
+      container.addEventListener('loadstart', () => requests++)
+
+      container.value = ''
+      input.focus()
+      triggerInput(input, 'hub')
+      nextInput.focus()
+      // Wait for the debounced input handler to clear the previous value.
+      await once(container, 'auto-complete-change')
+
+      assert.equal(requests, 0)
+    })
+
+    it('keeps the latest results when a custom fetch finishes out of order', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const popup = container.querySelector('#popup')
+      const first = Promise.withResolvers()
+      container.fetchResult = async url =>
+        url.searchParams.get('q') === 'git' ? first.promise : '<li role="option">GitHub</li>'
+
+      input.value = 'git'
+      input.focus()
+      triggerInput(input, 'github')
+      await once(container, 'loadend')
+      assert.equal(popup.textContent, 'GitHub')
+
+      first.resolve('<li role="option">Git</li>')
+      await once(container, 'loadend')
+      assert.equal(popup.textContent, 'GitHub')
+    })
+
     it('allows providing a custom fetch method', async () => {
       const container = document.querySelector('auto-complete')
       const input = container.querySelector('input')

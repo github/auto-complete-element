@@ -17,6 +17,7 @@ export default class Autocomplete {
   clearButton: HTMLElement | null
 
   interactingWithList: boolean
+  #searchId = 0
 
   constructor(
     container: AutocompleteElement,
@@ -73,7 +74,7 @@ export default class Autocomplete {
 
     this.interactingWithList = false
 
-    this.onInputChange = debounce(this.onInputChange.bind(this), 300)
+    this.onInputChange = this.onInputChange.bind(this)
     this.onResultsMouseDown = this.onResultsMouseDown.bind(this)
     this.onInputBlur = this.onInputBlur.bind(this)
     this.onInputFocus = this.onInputFocus.bind(this)
@@ -91,6 +92,7 @@ export default class Autocomplete {
   }
 
   destroy(): void {
+    this.#searchId++
     this.input.removeEventListener('keydown', this.onKeydown)
     this.input.removeEventListener('focus', this.onInputFocus)
     this.input.removeEventListener('blur', this.onInputBlur)
@@ -163,12 +165,17 @@ export default class Autocomplete {
   }
 
   onInputChange(): void {
+    // Invalidate the previous search immediately, even while the next one is debounced.
+    this.#debouncedInput(++this.#searchId)
+  }
+
+  #debouncedInput = debounce((searchId: number) => {
     if (this.feedback && this.feedback.textContent) {
       this.feedback.textContent = ''
     }
     this.container.removeAttribute('value')
-    this.fetchResults()
-  }
+    if (searchId === this.#searchId) this.fetchResults()
+  }, 300)
 
   identifyOptions(): void {
     let id = 0
@@ -200,11 +207,14 @@ export default class Autocomplete {
     params.append('q', query)
     url.search = params.toString()
 
+    const searchId = ++this.#searchId
     this.container.dispatchEvent(new CustomEvent('loadstart'))
     this.container
       .fetchResult(url)
       // eslint-disable-next-line github/no-then
       .then(html => {
+        if (searchId !== this.#searchId) return
+
         // eslint-disable-next-line github/no-inner-html
         this.results.innerHTML = html as string
         this.identifyOptions()
@@ -227,6 +237,9 @@ export default class Autocomplete {
         }
 
         hasResults ? this.open() : this.close()
+      })
+      // eslint-disable-next-line github/no-then
+      .then(() => {
         this.container.dispatchEvent(new CustomEvent('load'))
         this.container.dispatchEvent(new CustomEvent('loadend'))
       })
@@ -252,6 +265,7 @@ export default class Autocomplete {
   }
 
   close(): void {
+    this.#searchId++
     const isVisible = this.results.popover ? this.results.matches(':popover-open') : !this.results.hidden
     if (isVisible) {
       this.combobox.stop()
