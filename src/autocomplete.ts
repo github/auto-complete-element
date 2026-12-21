@@ -148,7 +148,7 @@ export default class Autocomplete {
     if (!(selected instanceof HTMLElement)) return
     this.close()
     if (selected instanceof HTMLAnchorElement) return
-    const value = selected.getAttribute('data-autocomplete-value') || selected.textContent!
+    const value = selected.getAttribute('data-autocomplete-value') ?? selected.textContent!
     this.updateFeedbackForScreenReaders(`${selected.textContent || ''} selected.`)
     this.container.value = value
 
