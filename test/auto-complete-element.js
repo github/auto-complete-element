@@ -247,6 +247,100 @@ describe('auto-complete element', function () {
       assert.isFalse(container.open)
     })
 
+    it('stays closed when a request finishes after blur', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const popup = container.querySelector('#popup')
+      const nextInput = document.createElement('input')
+      document.body.append(nextInput)
+
+      input.value = 'hub'
+      input.focus()
+      nextInput.focus()
+      await once(container, 'loadend')
+
+      assert.isFalse(container.open)
+      assert.equal(input.getAttribute('aria-expanded'), 'false')
+      assert.equal(popup.children.length, 0)
+    })
+
+    it('does not start a pending search after blur', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const nextInput = document.createElement('input')
+      document.body.append(nextInput)
+      let requests = 0
+      container.addEventListener('loadstart', () => requests++)
+
+      container.value = ''
+      input.focus()
+      triggerInput(input, 'hub')
+      nextInput.focus()
+      // Wait for the debounced input handler to clear the previous value.
+      await once(container, 'auto-complete-change')
+
+      assert.equal(requests, 0)
+    })
+
+    it('preserves the result summary after a quick blur and refocus', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const feedback = container.querySelector('#popup-feedback')
+      const nextInput = document.createElement('input')
+      document.body.append(nextInput)
+      container.fetchResult = async () => '<li role="option">GitHub</li><li role="option">Hubot</li>'
+
+      container.value = ''
+      input.focus()
+      triggerInput(input, 'hub')
+      nextInput.focus()
+      input.focus()
+      await Promise.all([waitForElementToChange(feedback), once(container, 'auto-complete-change')])
+
+      assert.equal(feedback.textContent, '2 results.')
+    })
+
+    it('ignores a response while the next query is still debounced', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const popup = container.querySelector('#popup')
+      const events = []
+      for (const name of ['loadstart', 'load', 'loadend']) {
+        container.addEventListener(name, () => events.push(name))
+      }
+      const first = Promise.withResolvers()
+      container.fetchResult = () => first.promise
+
+      input.value = 'git'
+      input.focus()
+      triggerInput(input, 'github')
+      first.resolve('<li role="option">Git</li>')
+      await once(container, 'loadend')
+
+      assert.deepEqual(events, ['loadstart', 'load', 'loadend'])
+      assert.equal(popup.children.length, 0)
+      assert.isFalse(container.open)
+    })
+
+    it('keeps the latest results when a custom fetch finishes out of order', async function () {
+      const container = document.querySelector('auto-complete')
+      const input = container.querySelector('input')
+      const popup = container.querySelector('#popup')
+      const first = Promise.withResolvers()
+      container.fetchResult = async url =>
+        url.searchParams.get('q') === 'git' ? first.promise : '<li role="option">GitHub</li>'
+
+      input.value = 'git'
+      input.focus()
+      triggerInput(input, 'github')
+      await once(container, 'loadend')
+      assert.equal(popup.textContent, 'GitHub')
+
+      first.resolve('<li role="option">Git</li>')
+      await once(container, 'loadend')
+      assert.equal(popup.textContent, 'GitHub')
+    })
+
     it('allows providing a custom fetch method', async () => {
       const container = document.querySelector('auto-complete')
       const input = container.querySelector('input')
