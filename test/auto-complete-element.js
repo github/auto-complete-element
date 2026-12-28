@@ -356,20 +356,36 @@ describe('auto-complete element', function () {
   })
 
   describe('autoselect enabled', () => {
-    beforeEach(function () {
+    function setup(popover = false) {
       document.body.innerHTML = `
         <div id="mocha-fixture">
           <auto-complete src="/search" for="popup" data-autoselect="true">
             <input type="text">
-            <ul id="popup"></ul>
+            <ul id="popup" ${popover ? 'popover' : ''}></ul>
             <div id="popup-feedback"></div>
           </auto-complete>
         </div>
       `
-    })
+      return document.querySelector('auto-complete')
+    }
+
+    for (const popover of [false, true]) {
+      const mode = popover ? 'popover' : 'non-popover'
+      it(`commits the first result on Enter when the list first opens (${mode})`, async function () {
+        const container = setup(popover)
+        const input = container.querySelector('input')
+
+        triggerInput(input, 'hub')
+        await once(container, 'loadend')
+
+        assert.isFalse(keydown(input, 'Enter'))
+        assert.equal(container.value, 'first')
+        assert.isFalse(container.open)
+      })
+    }
 
     it('summarizes the available options and informs what will happen on Enter', async function () {
-      const container = document.querySelector('auto-complete')
+      const container = setup()
       const input = container.querySelector('input')
       const feedback = container.querySelector(`#popup-feedback`)
 
